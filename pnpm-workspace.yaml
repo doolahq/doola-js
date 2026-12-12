@@ -25,3 +25,8 @@ ignoredBuiltDependencies:
 # A dependency that brings an unlisted install script fails the install instead
 # of being skipped with a warning, so it gets a decision rather than a log line.
 strictDepBuilds: true
+
+# api-extractor 7.60 pins minimatch 10.2.3 (GHSA-c859-jr93-m5j4). 7.61 moves to
+# minimatch 11 itself, so delete this once the lockfile is past 7.60.2.
+overrides:
+  '@microsoft/api-extractor@7.60.2>minimatch': 11.0.10
