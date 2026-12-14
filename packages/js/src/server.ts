@@ -57,8 +57,9 @@ export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited';
  * own page.
  *
  * The helpers send them as they are, every name in `pricesInCents` included,
- * and doola checks them: an unknown name or currency, or an amount that is
- * negative or not a whole number, is refused with a 400 `E_VALIDATION_FAILED`.
+ * and doola checks them: an unknown name or currency, prices without a
+ * currency, or an amount below 1 or not a whole number, is refused with a 400
+ * `E_VALIDATION_FAILED`.
  */
 export interface DoolaServicePrices {
   /**
@@ -68,7 +69,7 @@ export interface DoolaServicePrices {
   currency: string;
 
   /**
-   * Per service, a whole number of at least 0 in the currency's ISO 4217
+   * Per service, a whole number of at least 1 in the currency's ISO 4217
    * minor unit: 2 decimals for USD, so USD 149.00 is `14900`; none for CLP,
    * so CLP 140,000 is `140000`; 3 for KWD, so KWD 1.500 is `1500`. Empty
    * means no prices, so the portal's apply, and a name whose value is
