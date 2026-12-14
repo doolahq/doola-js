@@ -136,8 +136,9 @@ request. `EinCreation` is an EIN on its own and `VariantEinExpedited` the extra 
 EIN. `currency` applies to these prices only, and each amount is a whole number in the currency's
 ISO 4217 minor unit: 2 decimals for USD, none for CLP, 3 for KWD.
 
-The helpers send the prices as they are, and doola checks them: an unknown name or currency, or an
-amount that is negative or not a whole number, is refused with a 400 `E_VALIDATION_FAILED`. Then
+The helpers send the prices as they are, and doola checks them: an unknown name or currency, prices
+without a currency, or an amount below 1 or not a whole number, is refused with a 400
+`E_VALIDATION_FAILED`. Then
 every mint of that route fails: `onFailure` gets the 400, with `doolaFields` naming the refused
 field, and the founder sees the session error without Try again, since retrying cannot fix it.
 `onLoadError` gets `invalid_request_error`. Check your prices in test mode first.
