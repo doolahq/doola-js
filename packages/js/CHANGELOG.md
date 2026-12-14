@@ -1,5 +1,11 @@
 # @doola/js
 
+## 0.5.1
+
+### Patch Changes
+
+- 65e89c6: The guide and the `DoolaServicePrices` type docs now say that each amount in `pricesInCents` is a whole number of at least 1. doola refuses a price of 0 on the customer session with a 400 `E_VALIDATION_FAILED`, as it does an unknown name or currency, prices without a currency, or an amount that is not a whole number.
+
 ## 0.5.0
 
 ### Minor Changes
