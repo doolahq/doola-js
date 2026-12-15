@@ -7,8 +7,8 @@ import { parseLoaderMessage } from '../src/parse';
 import { APP_MESSAGES, LOADER_MESSAGES, session } from './fixtures';
 
 describe('projection', () => {
-  // Both land in the partner's `onFormed`, which the contract says gets the id alone.
-  it.each(['formed', 'checkout-request'] as const)(
+  // They land in the partner's `onFormed` or `onImported`, which the contract says get the id alone.
+  it.each(['formed', 'checkout-request', 'imported'] as const)(
     'puts only the company id on the wire for %s, whatever it was handed',
     (type) => {
       const leaky = { companyId: 'c_1', ownerSsn: '000-00-0000', email: 'a@b.co' };

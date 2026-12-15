@@ -138,6 +138,13 @@ export type AppMessage =
    * doola, so nothing here is anything a partner could charge by.
    */
   | { type: 'service-checkout-request'; payload: { companyId: string; orderId: string } }
+  /**
+   * The founder added a company they already have and asks to pay for it,
+   * sent on Submit and again from Continue to payment while it is unpaid. Its
+   * own message, not `formed`: a partner prices an import apart from a
+   * formation, so it must never reach the formation's checkout.
+   */
+  | { type: 'imported'; payload: { companyId: string } }
   | { type: 'auth-error'; payload: AuthErrorPayload }
   | { type: 'load-error'; payload: LoadErrorPayload }
   | { type: 'loader-start'; payload: Record<string, never> };
@@ -158,6 +165,12 @@ export type LoaderMessage =
          * which is also what every loader older than the field says.
          */
         serviceOrders?: boolean | undefined;
+        /**
+         * Whether the partner registered `onImported`, by the same rule as
+         * `serviceOrders`: sent only as `true`, and absent, or anything but
+         * `true`, means not registered.
+         */
+        imports?: boolean | undefined;
       };
     }
   | { type: 'token'; payload: { session: CustomerSession } }

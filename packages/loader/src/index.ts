@@ -1,4 +1,4 @@
-import type { Doola, DoolaComponent, DoolaOptions } from '@doola/js';
+import type { Doola, DoolaComponent } from '@doola/js';
 import type { LoaderMessage } from '@doola/sdk-protocol';
 
 import {
@@ -12,6 +12,7 @@ import {
 import { envFromPublishableKey } from './env';
 import { presentationModeFrom, productFrom, serializedOrigin } from './options';
 import { SessionManager, tokenError } from './session';
+import type { LoaderOptions } from './unreleased';
 
 /** `auto` promotes to full screen below this width. Loader policy — see `Presentation` in the contract. */
 const FULLSCREEN_BREAKPOINT_PX = 640;
@@ -25,7 +26,7 @@ const FULLSCREEN_BREAKPOINT_PX = 640;
  */
 let live: { instance: Doola; publishableKey: string } | null = null;
 
-function init(options: DoolaOptions): Doola {
+function init(options: LoaderOptions): Doola {
   const { publishableKey, fetchAccessToken, onAuthError, onFormed } = options;
 
   if (live && live.publishableKey !== publishableKey) {
@@ -44,9 +45,12 @@ function init(options: DoolaOptions): Doola {
       'doola: onAuthError is required. When your own user session expires, only your page can send the user back to your login.',
     );
   }
-  // Without this, a value that is not a function quietly hides the dashboard's services.
-  if (options.onServiceOrder !== undefined && typeof options.onServiceOrder !== 'function')
-    throw new Error('doola: onServiceOrder must be a function.');
+  // Without this, a value that is not a function quietly hides what the handler
+  // turns on: the dashboard's services, or adding a company the founder already has.
+  for (const name of ['onServiceOrder', 'onImported'] as const) {
+    if (options[name] !== undefined && typeof options[name] !== 'function')
+      throw new Error(`doola: ${name} must be a function.`);
+  }
 
   // The key always resolves the environment — even for CNAME partners,
   // whose `origin` overrides only where the app is served from — so the
@@ -61,6 +65,7 @@ function init(options: DoolaOptions): Doola {
     onAuthError,
     onFormed,
     onServiceOrder: options.onServiceOrder,
+    onImported: options.onImported,
     onLoaderStart: options.onLoaderStart,
     onLoadError: options.onLoadError,
   };

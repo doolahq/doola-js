@@ -117,6 +117,9 @@ describe('parseAppMessage payload rules', () => {
       { companyId: 'c_1', orderId: '' },
     ],
     ['the order id must be a string', 'service-checkout-request', { companyId: 'c_1', orderId: 7 }],
+    ['an import needs its company id', 'imported', {}],
+    ['an import company id must be a non-empty string', 'imported', { companyId: '' }],
+    ['an import company id must be a string', 'imported', { companyId: 7 }],
     ['auth-error type must be a contract case', 'auth-error', { type: 'nope', message: 'x' }],
     ['auth-error message must be a string', 'auth-error', { type: 'mint_failed', message: 42 }],
     ['load-error message must be a string', 'load-error', { type: 'api_error', message: 42 }],
@@ -153,6 +156,8 @@ describe('parseLoaderMessage payload rules', () => {
     ['mode is not a resolved mode', 'presentation', { mode: 'auto' }],
     ['init serviceOrders is a string', 'init', { session, protocol: 1, serviceOrders: 'true' }],
     ['init serviceOrders is null', 'init', { session, protocol: 1, serviceOrders: null }],
+    ['init imports is a string', 'init', { session, protocol: 1, imports: 'true' }],
+    ['init imports is null', 'init', { session, protocol: 1, imports: null }],
     [
       'init presentation is not a resolved mode',
       'init',

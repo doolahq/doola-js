@@ -148,6 +148,7 @@ export const APP_SPEC: SpecOf<AppMessage> = {
     companyId: { accepts: isNonEmptyString },
     orderId: { accepts: isNonEmptyString },
   },
+  imported: { companyId: { accepts: isNonEmptyString } },
   'auth-error': {
     type: { accepts: isAuthErrorType },
     message: { accepts: isString },
@@ -174,6 +175,8 @@ export const LOADER_SPEC: SpecOf<LoaderMessage> = {
     // the init of a partner without `onServiceOrder` is the one every earlier
     // loader sent (docs/protocol.md).
     serviceOrders: { accepts: optional(isBoolean) },
+    // The same rule, for `onImported`.
+    imports: { accepts: optional(isBoolean) },
   },
   token: { session },
   update: {
