@@ -59,6 +59,18 @@ export type AppMessage = {
         companyId: string;
         orderId: string;
     };
+}
+/**
+* The founder added a company they already have and asks to pay for it,
+* sent on Submit and again from Continue to payment while it is unpaid. Its
+* own message, not `formed`: a partner prices an import apart from a
+* formation, so it must never reach the formation's checkout.
+*/
+| {
+    type: 'imported';
+    payload: {
+        companyId: string;
+    };
 } | {
     type: 'auth-error';
     payload: AuthErrorPayload;
@@ -121,6 +133,7 @@ export type LoaderMessage = {
         appearance?: Appearance | undefined;
         presentation?: PresentationMode | undefined;
         serviceOrders?: boolean | undefined;
+        imports?: boolean | undefined;
     };
 } | {
     type: 'token';

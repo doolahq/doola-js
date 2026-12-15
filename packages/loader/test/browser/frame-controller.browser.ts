@@ -1,4 +1,4 @@
-import type { Doola, DoolaOptions } from '@doola/js';
+import type { Doola } from '@doola/js';
 import { MIN_SUPPORTED_VERSION, PROTOCOL_VERSION } from '@doola/sdk-protocol';
 import { expect, test, type Frame, type Page, type Route } from '@playwright/test';
 
@@ -9,6 +9,7 @@ import {
   SCOPE_NOT_ENTITLED_MESSAGE,
   VALIDATION_FAILED_MESSAGE,
 } from '../../src/policy';
+import type { LoaderOptions } from '../../src/unreleased';
 import { APP_PAGE, navigatedFrame, startHarness, type Harness } from './harness';
 
 let harness: Harness;
@@ -79,6 +80,8 @@ async function mount(
     withoutOnFormed?: boolean;
     /** Registers the partner's onServiceOrder, which records its events like the others. */
     withOnServiceOrder?: boolean;
+    /** Registers the partner's onImported, which records its events like the others. */
+    withOnImported?: boolean;
   } = {},
 ): Promise<void> {
   await page.setViewportSize(options.viewport ?? WIDE);
@@ -94,13 +97,14 @@ async function mount(
       product,
       withoutOnFormed,
       withOnServiceOrder,
+      withOnImported,
     }) => {
       const w = window as unknown as PartnerWindow;
       w.__events = [];
       w.__mintFails = mintFails;
       w.__mints = 0;
 
-      const options: DoolaOptions = {
+      const options: LoaderOptions = {
         publishableKey: 'pk_test_harness',
         origin: sdkOrigin,
         fetchAccessToken: () => {
@@ -132,6 +136,9 @@ async function mount(
               onServiceOrder: (event) => w.__events.push({ handler: 'onServiceOrder', event }),
             }
           : {}),
+        ...(withOnImported
+          ? { onImported: (event) => w.__events.push({ handler: 'onImported', event }) }
+          : {}),
         onLoadError: (error) => w.__events.push({ handler: 'onLoadError', error }),
         onLoaderStart: () => w.__events.push({ handler: 'onLoaderStart' }),
       };
@@ -151,6 +158,7 @@ async function mount(
       product: options.product,
       withoutOnFormed: options.withoutOnFormed ?? false,
       withOnServiceOrder: options.withOnServiceOrder ?? false,
+      withOnImported: options.withOnImported ?? false,
     },
   );
 }
@@ -316,14 +324,17 @@ test('init carries the negotiated protocol and the presentation mode', async ({ 
   expect((payload.session as Record<string, unknown>).accessToken).toBe('cs_harness');
 });
 
-test('without onServiceOrder, init is the one every earlier loader sent', async ({ page }) => {
+test('without onServiceOrder or onImported, init is the one every earlier loader sent', async ({
+  page,
+}) => {
   await mount(page);
   const frame = await handshake(page);
 
   const init = (await received(frame)).find((m) => m.data.type === 'init');
 
-  // The exact keys: `serviceOrders: false` would also read as "not registered",
-  // but it would be a change to the init of every partner who did nothing.
+  // The exact keys: `serviceOrders: false` or `imports: false` would also read
+  // as "not registered", but it would be a change to the init of every partner
+  // who did nothing.
   expect(Object.keys(init?.data.payload as object).sort()).toStrictEqual([
     'presentation',
     'protocol',
@@ -337,6 +348,18 @@ test('with onServiceOrder, init says the partner registered it', async ({ page }
 
   const init = (await received(frame)).find((m) => m.data.type === 'init');
   expect((init?.data.payload as Record<string, unknown>).serviceOrders).toBe(true);
+});
+
+test('with onImported, init says the partner registered it, and only it', async ({ page }) => {
+  await mount(page, { withOnImported: true });
+  const frame = await handshake(page);
+
+  const init = (await received(frame)).find((m) => m.data.type === 'init');
+  const payload = init?.data.payload as Record<string, unknown>;
+
+  expect(payload.imports).toBe(true);
+  // One flag per handler: registering onImported must not turn the dashboard's services on.
+  expect(Object.keys(payload)).not.toContain('serviceOrders');
 });
 
 test('a ready sent again after a failed first mint mints afresh and gets init', async ({
@@ -639,6 +662,34 @@ test('an onServiceOrder that is not a function throws at init, rather than hidin
   expect(thrown).toBe('doola: onServiceOrder must be a function.');
 });
 
+test('an onImported that is not a function throws at init, rather than hiding the import option', async ({
+  page,
+}) => {
+  await page.goto(harness.partnerOrigin);
+
+  const thrown = await page.evaluate((sdkOrigin) => {
+    const w = window as unknown as PartnerWindow;
+    // Typed by the loader, not by `DoolaOptions`: the option is not in the public contract yet.
+    const options: LoaderOptions = {
+      publishableKey: 'pk_test_harness',
+      origin: sdkOrigin,
+      fetchAccessToken: () => Promise.resolve({ accessToken: 'cs_harness', expiresIn: 3600 }),
+      onAuthError: () => {},
+      onFormed: () => {},
+      // A JavaScript partner's mistake, which the types would have caught.
+      onImported: 'startImportCheckout' as unknown as () => void,
+    };
+    try {
+      w.Doola!.init(options);
+      return null;
+    } catch (error) {
+      return (error as Error).message;
+    }
+  }, harness.sdkOrigin);
+
+  expect(thrown).toBe('doola: onImported must be a function.');
+});
+
 test('a mint refused for its scope is terminal, and reported as a load error too', async ({
   page,
 }) => {
@@ -874,6 +925,76 @@ test('a service-checkout-request from the mounted frame on another origin is dro
   await page.waitForTimeout(250);
 
   expect(await eventsOf(page, 'onServiceOrder')).toHaveLength(0);
+});
+
+const imported = { v: PROTOCOL_VERSION, type: 'imported', payload: { companyId: 'cmp_88' } };
+
+test('imported reaches onImported with the company id and nothing else', async ({ page }) => {
+  await mount(page, { withOnImported: true });
+  const frame = await handshake(page);
+
+  await sendFromApp(frame, {
+    ...imported,
+    payload: { ...imported.payload, amountDue: 4200, ein: 'must not leak' },
+  });
+
+  await expect.poll(async () => (await eventsOf(page, 'onImported')).length).toBe(1);
+  expect((await eventsOf(page, 'onImported'))[0]?.event).toEqual({ companyId: 'cmp_88' });
+  expect(await eventsOf(page, 'onFormed'), 'an import is not a formation').toHaveLength(0);
+
+  // Continue to payment sends the same company again, and it is handed over again.
+  await sendFromApp(frame, imported);
+  await expect.poll(async () => (await eventsOf(page, 'onImported')).length).toBe(2);
+  expect(await eventsOf(page, 'onFormed')).toHaveLength(0);
+});
+
+test('without onImported, an imported message is dropped, never sent to onFormed', async ({
+  page,
+}) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+
+  await mount(page);
+  const frame = await handshake(page);
+
+  await sendFromApp(frame, imported);
+  await page.waitForTimeout(250);
+
+  expect(await eventsOf(page, 'onFormed')).toHaveLength(0);
+  expect(errors).toHaveLength(0);
+
+  // Still healthy: the frame's next message is handled as before.
+  await sendFromApp(frame, { v: PROTOCOL_VERSION, type: 'formed', payload: { companyId: 'c_1' } });
+  await expect.poll(async () => (await eventsOf(page, 'onFormed')).length).toBe(1);
+});
+
+test('formed and checkout-request never reach onImported', async ({ page }) => {
+  await mount(page, { withOnImported: true });
+  const frame = await handshake(page);
+
+  await sendFromApp(frame, { v: PROTOCOL_VERSION, type: 'formed', payload: { companyId: 'c_1' } });
+  await sendFromApp(frame, {
+    v: PROTOCOL_VERSION,
+    type: 'checkout-request',
+    payload: { companyId: 'c_1' },
+  });
+
+  await expect.poll(async () => (await eventsOf(page, 'onFormed')).length).toBe(2);
+  expect(await eventsOf(page, 'onImported')).toHaveLength(0);
+});
+
+test('a malformed imported message is dropped, not thrown on', async ({ page }) => {
+  await mount(page, { withOnImported: true });
+  const frame = await handshake(page);
+
+  await sendFromApp(frame, { ...imported, payload: {} });
+  await sendFromApp(frame, { ...imported, payload: { companyId: '' } });
+  await page.waitForTimeout(250);
+
+  expect(await eventsOf(page, 'onImported')).toHaveLength(0);
+
+  await sendFromApp(frame, imported);
+  await expect.poll(async () => (await eventsOf(page, 'onImported')).length).toBe(1);
 });
 
 test('a malformed checkout-request is dropped, not thrown on', async ({ page }) => {
