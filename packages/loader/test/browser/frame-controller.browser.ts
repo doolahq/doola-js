@@ -1,4 +1,4 @@
-import type { Doola } from '@doola/js';
+import type { Doola, DoolaOptions } from '@doola/js';
 import { MIN_SUPPORTED_VERSION, PROTOCOL_VERSION } from '@doola/sdk-protocol';
 import { expect, test, type Frame, type Page, type Route } from '@playwright/test';
 
@@ -9,7 +9,6 @@ import {
   SCOPE_NOT_ENTITLED_MESSAGE,
   VALIDATION_FAILED_MESSAGE,
 } from '../../src/policy';
-import type { LoaderOptions } from '../../src/unreleased';
 import { APP_PAGE, navigatedFrame, startHarness, type Harness } from './harness';
 
 let harness: Harness;
@@ -104,7 +103,7 @@ async function mount(
       w.__mintFails = mintFails;
       w.__mints = 0;
 
-      const options: LoaderOptions = {
+      const options: DoolaOptions = {
         publishableKey: 'pk_test_harness',
         origin: sdkOrigin,
         fetchAccessToken: () => {
@@ -669,18 +668,16 @@ test('an onImported that is not a function throws at init, rather than hiding th
 
   const thrown = await page.evaluate((sdkOrigin) => {
     const w = window as unknown as PartnerWindow;
-    // Typed by the loader, not by `DoolaOptions`: the option is not in the public contract yet.
-    const options: LoaderOptions = {
-      publishableKey: 'pk_test_harness',
-      origin: sdkOrigin,
-      fetchAccessToken: () => Promise.resolve({ accessToken: 'cs_harness', expiresIn: 3600 }),
-      onAuthError: () => {},
-      onFormed: () => {},
-      // A JavaScript partner's mistake, which the types would have caught.
-      onImported: 'startImportCheckout' as unknown as () => void,
-    };
     try {
-      w.Doola!.init(options);
+      w.Doola!.init({
+        publishableKey: 'pk_test_harness',
+        origin: sdkOrigin,
+        fetchAccessToken: () => Promise.resolve({ accessToken: 'cs_harness', expiresIn: 3600 }),
+        onAuthError: () => {},
+        onFormed: () => {},
+        // A JavaScript partner's mistake, which the types would have caught.
+        onImported: 'startImportCheckout' as unknown as () => void,
+      });
       return null;
     } catch (error) {
       return (error as Error).message;

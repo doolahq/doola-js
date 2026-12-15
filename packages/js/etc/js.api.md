@@ -74,6 +74,8 @@ export interface DoolaOptions {
 
     onFormed?: ((event: { companyId: string }) => void) | undefined;
 
+    onImported?: ((event: { companyId: string }) => void) | undefined;
+
     onLoadError?: ((error: DoolaLoadError) => void) | undefined;
 
     onLoaderStart?: (() => void) | undefined;
