@@ -30,3 +30,7 @@ strictDepBuilds: true
 # minimatch 11 itself, so delete this once the lockfile is past 7.60.2.
 overrides:
   '@microsoft/api-extractor@7.60.2>minimatch': 11.0.10
+  # semver ReDoS in range parsing (GHSA-rfgr-cjwv-66j6), fixed in 7.8.6.
+  # api-extractor and @rushstack/node-core-library pin ~7.7.4 even in their
+  # latest releases, so lift every 7.x below the fix to 7.8.6.
+  'semver@>=7.0.0 <7.8.6': 7.8.6
