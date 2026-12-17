@@ -16,7 +16,6 @@ import {
 } from './policy';
 import type { Product } from './options';
 import type { SessionManager } from './session';
-import type { LoaderOptions } from './unreleased';
 
 const INLINE_FRAME_CSS = `width:100%;border:0;display:block;height:${PLACEHOLDER_FRAME_HEIGHT_PX}px;`;
 const FULLSCREEN_FRAME_CSS =
@@ -48,12 +47,9 @@ export const ELEMENT_TAG = 'doola-embed';
 /** Per-instance state shared by init() and every controller it creates. */
 export type InstanceState = Pick<DoolaOptions, 'locale'>;
 
-/**
- * The partner's handlers, typed by the contract so a contract change is a type
- * error here. `onImported` is typed by `UnreleasedOptions` until its release.
- */
+/** The partner's handlers, typed by the contract so a contract change is a type error here. */
 export type InstanceHandlers = Pick<
-  LoaderOptions,
+  DoolaOptions,
   'onAuthError' | 'onFormed' | 'onServiceOrder' | 'onImported' | 'onLoaderStart' | 'onLoadError'
 >;
 
@@ -444,7 +440,7 @@ export class FrameController {
       // Its own destination too, never onFormed: that handler charges the
       // price of a formation, and an import is priced apart. Without the
       // callback it is dropped, which an app that read `imports` never sends.
-      // Only the id, by the projection rule above (UnreleasedOptions.onImported).
+      // Only the id, by the projection rule above (DoolaOptions.onImported).
       case 'imported':
         this.config.handlers.onImported?.({ companyId: message.payload.companyId });
         break;
