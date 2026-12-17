@@ -34,6 +34,3 @@ overrides:
   # api-extractor and @rushstack/node-core-library pin ~7.7.4 even in their
   # latest releases, so lift every 7.x below the fix to 7.8.6.
   'semver@>=7.0.0 <7.8.6': 7.8.6
-  # Vite dev-server code injection (GHSA-p4f5-76q4-ffq7), fixed in 7.3.8.
-  # vitest 5.1.2 accepts any vite 7, but the lockfile holds 7.3.7.
-  'vite@>=7.0.0 <7.3.8': 7.3.8
