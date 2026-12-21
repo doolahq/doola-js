@@ -22,7 +22,7 @@ API key (`dk_…`) or a session token (`cs_…`).**
 
 ## Not a partner yet
 
-[Partner with doola](https://www.doola.com/partner-with-us/) to get API access.
+[Partner with doola](https://www.doola.com/formation-api/book-a-demo/) to get API access.
 
 ## Security
 
