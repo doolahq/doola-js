@@ -41,6 +41,11 @@ type ServiceOrderPayload = Extract<AppMessage, { type: 'service-checkout-request
 type ServiceOrderEvent = Parameters<NonNullable<DoolaOptions['onServiceOrder']>>[0];
 const serviceOrderMatches: Exact<ServiceOrderPayload, ServiceOrderEvent> = true;
 
+// The same for `onImported`, which gets the company id alone.
+type ImportedPayload = Extract<AppMessage, { type: 'imported' }>['payload'];
+type ImportedEvent = Parameters<NonNullable<DoolaOptions['onImported']>>[0];
+const importedMatches: Exact<ImportedPayload, ImportedEvent> = true;
+
 /**
  * `PresentationMode` deliberately has no counterpart. The contract's
  * `Presentation.mode` is the partner's request — `fullScreen` or `auto` — while
@@ -58,6 +63,7 @@ describe('wire vocabulary', () => {
       authPayloadMatches,
       loadPayloadMatches,
       serviceOrderMatches,
+      importedMatches,
     ]).not.toContain(false);
   });
 });

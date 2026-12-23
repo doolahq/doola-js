@@ -42,10 +42,11 @@ export type DoolaScope = 'sdk:formation' | 'sdk:tax';
  * A service the SDK sells on top of the formation, by its price name.
  * `EinCreation` is an EIN on its own. `VariantEinExpedited` is the extra on top
  * of a Standard EIN, the price of `variant: "Expedite"` on `EinCreation` in the
- * Partner API. EIN in the formation flow is part of the formation, so it needs
- * no price.
+ * Partner API. `RegisteredAgentTransfer` is doola becoming the registered agent
+ * of a company formed elsewhere, sold on the dashboard only. EIN in the
+ * formation flow is part of the formation, so it needs no price.
  */
-export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited';
+export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited' | 'RegisteredAgentTransfer';
 
 /**
  * Your prices for one session, shown in the SDK in place of the prices set in

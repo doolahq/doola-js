@@ -132,8 +132,9 @@ export const POST = createSessionHandler({
 `createSessionHandler` sends the same prices for every customer, which suits one price list kept in
 your code. For prices per customer, or prices that change while the route runs, call
 `createCustomerSession({ apiKey, customer, servicePrices })` in your own route and choose them per
-request. `EinCreation` is an EIN on its own and `VariantEinExpedited` the extra on top of a Standard
-EIN. `currency` applies to these prices only, and each amount is a whole number in the currency's
+request. `EinCreation` is an EIN on its own, `VariantEinExpedited` the extra on top of a Standard
+EIN, and `RegisteredAgentTransfer` doola becoming the registered agent of a company formed elsewhere,
+sold on the dashboard only. `currency` applies to these prices only, and each amount is a whole number in the currency's
 ISO 4217 minor unit: 2 decimals for USD, none for CLP, 3 for KWD.
 
 The helpers send the prices as they are, and doola checks them: an unknown name or currency, prices
@@ -180,6 +181,11 @@ const doola = await loadDoola({
   // checkout for this order. Optional: without it the dashboard offers no services to add.
   // Fires again for the same order on Resume, so keep it idempotent.
   onServiceOrder: ({ companyId, orderId }) => startServiceCheckout(companyId, orderId),
+
+  // The customer added a company they already have, in place of forming one. Start your
+  // checkout for it. Optional: without it the SDK never offers to add an existing company.
+  // Fires again for the same company on Continue to payment, so keep it idempotent.
+  onImported: ({ companyId }) => startImportCheckout(companyId),
 });
 
 // Mount into an element on your page: <div id="doola"></div>
@@ -188,8 +194,9 @@ document.getElementById('doola')!.append(element);
 ```
 
 `create()` with no arguments mounts formation. The app decides what to show from the customer's
-state: the wizard for a new customer, their company once one exists. For tax, see
-[Add tax filing](#add-tax-filing).
+state: the wizard for a new customer, their company once one exists. When you pass `onImported`,
+a customer with no company first chooses between forming one and adding one they already have.
+For tax, see [Add tax filing](#add-tax-filing).
 
 Keep one instance per page: options are fixed by the first `loadDoola()` call. Frameworks,
 sign-out and the full-screen mode on phones: [Embed the SDK](https://docs.doola.com/sdk/embed).
@@ -252,6 +259,30 @@ their company. Each `create()` is a separate iframe, so never append a second on
 From then on, the Partner API's [webhooks](https://docs.doola.com/api/webhooks) tell you how the
 formation is going.
 
+**A company the founder already has.** `onImported` fires when the founder submits the details
+and documents of a company they already have. It hands you the company id and nothing else, for
+the same reason. It is its own callback, never `onFormed`, because you price adding a company
+apart from forming one. doola reviews the company once your server confirms payment. When your
+checkout for it starts:
+
+1. **Look the company up and check it belongs to the signed-in customer**, as for the formation
+   above. Charge only while its `importStatus` is `AWAITING_PAYMENT` and its
+   `formationSubmissionStatus` is not `CANCELLED`. A company doola removed keeps
+   `importStatus: AWAITING_PAYMENT`, and only `formationSubmissionStatus` turns `CANCELLED`. Do
+   not use the formation's check either: `formationSubmissionStatus` reads `COMPLETED` on a company
+   the founder added.
+2. **Charge your own price for adding a company, once per company id.** `onImported` fires again
+   for the same company when the founder clicks Continue to payment, and a second tab can reach
+   your checkout too. Key your orders by `companyId`, as for a formation.
+3. **Confirm after the charge succeeds**, with the same
+   [Confirm payment](https://docs.doola.com/api/api-reference/companies/confirm-payment-for-a-draft-formation)
+   call as a formation: `confirmPayment(companyId, paymentReference)` above. A repeat changes
+   nothing, so a failed call is safe to retry. doola also accepts a confirmation sent before the
+   founder submits: the company then goes straight to review once submitted.
+
+After you confirm, replace the element as you do after a formation. The Partner API's
+[webhooks](https://docs.doola.com/api/webhooks) then tell you how the review ends.
+
 **Services added on the dashboard.** `onServiceOrder` hands you a company id and an order id and
 nothing else, for the same reason. doola has created a service order awaiting payment, and nothing
 starts until your server confirms it. When your checkout for it starts:
@@ -262,7 +293,8 @@ starts until your server confirms it. When your checkout for it starts:
 2. **Check the company belongs to the signed-in customer**, as for the formation above.
 3. **Charge the sum of the prices of its `items`**, at the prices the session showed. `items` is
    `EinCreation` (an EIN), `EinCreation` and `VariantEinExpedited` (an Expedited EIN), or
-   `VariantEinExpedited` alone (an upgrade of a Standard EIN). Never read an item or a price from
+   `VariantEinExpedited` alone (an upgrade of a Standard EIN), or `RegisteredAgentTransfer` (doola
+   becoming the registered agent of a company formed elsewhere). Never read an item or a price from
    the browser.
 4. **Charge once per order id.** `onServiceOrder` fires again for the same order when the founder
    clicks Resume, and a second tab can reach your checkout too. Keep one payment record per order

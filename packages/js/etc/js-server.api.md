@@ -51,7 +51,7 @@ export interface DoolaCustomer {
 }
 
 // @public
-export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited';
+export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited' | 'RegisteredAgentTransfer';
 
 // @public
 export type DoolaScope = 'sdk:formation' | 'sdk:tax';
