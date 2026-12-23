@@ -132,9 +132,11 @@ export const POST = createSessionHandler({
 `createSessionHandler` sends the same prices for every customer, which suits one price list kept in
 your code. For prices per customer, or prices that change while the route runs, call
 `createCustomerSession({ apiKey, customer, servicePrices })` in your own route and choose them per
-request. `EinCreation` is an EIN on its own and `VariantEinExpedited` the extra on top of a Standard
-EIN. `currency` applies to these prices only, and each amount is a whole number in the currency's
-ISO 4217 minor unit: 2 decimals for USD, none for CLP, 3 for KWD.
+request. `EinCreation` is an EIN on its own, `VariantEinExpedited` the extra on top of a Standard
+EIN, and `AnnualReport` the state annual report doola files for a company, one price for adding it
+to the formation and for ordering it on the dashboard. `currency` applies to these prices only, and
+each amount is a whole number in the currency's ISO 4217 minor unit: 2 decimals for USD, none for
+CLP, 3 for KWD.
 
 The helpers send the prices as they are, and doola checks them: an unknown name or currency, prices
 without a currency, or an amount below 1 or not a whole number, is refused with a 400
@@ -209,8 +211,10 @@ checkout starts:
 3. **Price it on your server** from the company's `state`, `entityType` and attached `services`,
    plus the state fee from
    [List state filing fees](https://docs.doola.com/api/api-reference/reference-data/list-state-filing-fees).
-   Never read a price from the browser. Charge services at the prices the session showed: yours when
-   you sent `servicePrices`, otherwise the ones set in the Partner Portal.
+   When the founder added the annual report to the formation, the company's `addOns` is
+   `["AnnualReport"]`: charge its price with the formation. Never read a price from the browser.
+   Charge services at the prices the session showed: yours when you sent `servicePrices`, otherwise
+   the ones set in the Partner Portal.
 4. **Charge, then confirm** with
    [Confirm payment](https://docs.doola.com/api/api-reference/companies/confirm-payment-for-a-draft-formation).
    Nothing is filed until you do:
@@ -261,9 +265,9 @@ starts until your server confirms it. When your checkout for it starts:
    or can no longer be delivered by doola.
 2. **Check the company belongs to the signed-in customer**, as for the formation above.
 3. **Charge the sum of the prices of its `items`**, at the prices the session showed. `items` is
-   `EinCreation` (an EIN), `EinCreation` and `VariantEinExpedited` (an Expedited EIN), or
-   `VariantEinExpedited` alone (an upgrade of a Standard EIN). Never read an item or a price from
-   the browser.
+   `EinCreation` (an EIN), `EinCreation` and `VariantEinExpedited` (an Expedited EIN),
+   `VariantEinExpedited` alone (an upgrade of a Standard EIN), or `AnnualReport` alone (an annual
+   report). Never read an item or a price from the browser.
 4. **Charge once per order id.** `onServiceOrder` fires again for the same order when the founder
    clicks Resume, and a second tab can reach your checkout too. Keep one payment record per order
    id in your own store, and give each charge attempt its own idempotency key, as
