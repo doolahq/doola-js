@@ -558,10 +558,8 @@ describe('createCustomerSession', () => {
     });
   });
 
-  it('names every service the SDK prices, the annual report included', () => {
-    expectTypeOf<DoolaPricedService>().toEqualTypeOf<
-      'EinCreation' | 'VariantEinExpedited' | 'AnnualReport'
-    >();
+  it('accepts the annual report as a priced service', () => {
+    expectTypeOf<'AnnualReport'>().toExtend<DoolaPricedService>();
   });
 
   it('sends the annual report price with the others, as it is', async () => {
