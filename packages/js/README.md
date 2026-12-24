@@ -134,10 +134,10 @@ your code. For prices per customer, or prices that change while the route runs, 
 `createCustomerSession({ apiKey, customer, servicePrices })` in your own route and choose them per
 request. `EinCreation` is an EIN on its own, `VariantEinExpedited` the extra on top of a Standard
 EIN, and `AnnualReport` the state annual report doola files for a company, one price for adding it
-to the formation and for ordering it on the dashboard. doola accepts the `AnnualReport` price from
-the annual report's release; before that it refuses the name like any unknown one. `currency`
-applies to these prices only, and each amount is a whole number in the currency's ISO 4217 minor
-unit: 2 decimals for USD, none for CLP, 3 for KWD.
+to the formation and for ordering it on the dashboard. doola accepts the `AnnualReport` price once
+the [SDK changelog](https://docs.doola.com/sdk/changelog) lists the annual report; before that it
+refuses the name like any unknown one. `currency` applies to these prices only, and each amount is a
+whole number in the currency's ISO 4217 minor unit: 2 decimals for USD, none for CLP, 3 for KWD.
 
 The helpers send the prices as they are, and doola checks them: an unknown name or currency, prices
 without a currency, or an amount below 1 or not a whole number, is refused with a 400
