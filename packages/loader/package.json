@@ -14,7 +14,7 @@
   "devDependencies": {
     "@doola/js": "workspace:*",
     "@doola/sdk-protocol": "workspace:*",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
