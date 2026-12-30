@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { MIN_SUPPORTED_VERSION, PROTOCOL_VERSION, negotiate } from '../src/messages';
@@ -83,7 +83,7 @@ describe.each(DIRECTIONS)('$name', ({ parse, messages, optionalOnly }) => {
     ).not.toBeNull();
   });
 
-  it('never throws on arbitrary input', () => {
+  it('never throws on arbitrary input', async () => {
     // Biased toward real envelopes so most cases reach the type lookup.
     const envelopeLike = fc.record({
       v: fc.oneof(fc.constant(PROTOCOL_VERSION), fc.anything()),
@@ -91,7 +91,7 @@ describe.each(DIRECTIONS)('$name', ({ parse, messages, optionalOnly }) => {
       payload: fc.oneof(fc.object(), fc.anything()),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.oneof(envelopeLike, fc.anything()), (message) => {
         parse(message);
       }),
