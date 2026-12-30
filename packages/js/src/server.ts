@@ -43,9 +43,11 @@ export type DoolaScope = 'sdk:formation' | 'sdk:tax';
  * `EinCreation` is an EIN on its own. `VariantEinExpedited` is the extra on top
  * of a Standard EIN, the price of `variant: "Expedite"` on `EinCreation` in the
  * Partner API. EIN in the formation flow is part of the formation, so it needs
- * no price.
+ * no price. `AnnualReport` is the state annual report doola files for a
+ * company, added to the formation or ordered on the dashboard, one price for
+ * both.
  */
-export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited';
+export type DoolaPricedService = 'EinCreation' | 'VariantEinExpedited' | 'AnnualReport';
 
 /**
  * Your prices for one session, shown in the SDK in place of the prices set in

@@ -6,6 +6,7 @@ import {
   createSessionHandler,
   type CustomerSessionResult,
   type DoolaCustomer,
+  type DoolaPricedService,
   type DoolaScope,
   type DoolaServicePrices,
   type SessionHandlerOptions,
@@ -555,6 +556,21 @@ describe('createCustomerSession', () => {
       scopes: ['sdk:formation'],
       servicePrices: PRICES,
     });
+  });
+
+  it('accepts the annual report as a priced service', () => {
+    expectTypeOf<'AnnualReport'>().toExtend<DoolaPricedService>();
+  });
+
+  it('sends the annual report price with the others, as it is', async () => {
+    const servicePrices: DoolaServicePrices = {
+      currency: 'USD',
+      pricesInCents: { ...PRICES.pricesInCents, AnnualReport: 19900 },
+    };
+
+    await createCustomerSession({ apiKey: LIVE_KEY, customer: CUSTOMER, servicePrices });
+
+    expect(sentRequest().body).toEqual({ ...CUSTOMER, servicePrices });
   });
 
   it('sends empty prices as they are, which doola reads as none', async () => {
