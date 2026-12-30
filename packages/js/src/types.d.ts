@@ -235,6 +235,31 @@ export interface DoolaOptions {
    */
   onServiceOrder?: ((event: { companyId: string; orderId: string }) => void) | undefined;
 
+  /**
+   * The payment handoff for a company the founder already has and adds
+   * inside the SDK, in place of forming a new one. Optional: without it the
+   * SDK never offers to add an existing company, so no founder is left with
+   * one nobody can take payment for.
+   *
+   * Fires when the founder submits the company's details and documents.
+   * doola reviews the company once the partner's server confirms payment
+   * with POST /v1/partner/companies/{companyId}/payment-confirmed, the
+   * endpoint that confirms a formation's payment.
+   *
+   * Its own handler, never `onFormed`: the partner prices adding a company
+   * apart from forming one.
+   *
+   * Carries ONLY the company id, for the reason `onFormed` does. The
+   * partner's server reads the company with
+   * GET /v1/partner/companies/{companyId} and decides what is owed.
+   *
+   * May fire more than once for the same company, and handlers must be
+   * idempotent: the founder can click Continue to payment while the payment
+   * is pending, and a second tab can do the same. Treat it as "start checkout
+   * for this company" and charge once per `companyId`.
+   */
+  onImported?: ((event: { companyId: string }) => void) | undefined;
+
   /** Fired the first time any UI (including a loading state) is visible inside the frame. */
   onLoaderStart?: (() => void) | undefined;
 

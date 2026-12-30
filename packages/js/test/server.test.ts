@@ -6,6 +6,7 @@ import {
   createSessionHandler,
   type CustomerSessionResult,
   type DoolaCustomer,
+  type DoolaPricedService,
   type DoolaScope,
   type DoolaServicePrices,
   type SessionHandlerOptions,
@@ -668,6 +669,17 @@ describe('createCustomerSession', () => {
       createCustomerSession({ apiKey: LIVE_KEY, customer: CUSTOMER, servicePrices }),
     ).rejects.toThrow(TypeError);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('names every service the SDK prices, the registered agent transfer included', () => {
+    expectTypeOf<DoolaPricedService>().toEqualTypeOf<
+      'EinCreation' | 'VariantEinExpedited' | 'RegisteredAgentTransfer'
+    >();
+    const prices: DoolaServicePrices = {
+      currency: 'USD',
+      pricesInCents: { RegisteredAgentTransfer: 19900 },
+    };
+    expect(prices.pricesInCents.RegisteredAgentTransfer).toBe(19900);
   });
 
   it('types the price names, so a typo in an inline literal fails to compile', () => {

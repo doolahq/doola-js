@@ -1,4 +1,4 @@
-import type { Doola, DoolaComponent } from '@doola/js';
+import type { Doola, DoolaComponent, DoolaOptions } from '@doola/js';
 import type { LoaderMessage } from '@doola/sdk-protocol';
 
 import {
@@ -12,7 +12,6 @@ import {
 import { envFromPublishableKey } from './env';
 import { presentationModeFrom, productFrom, serializedOrigin } from './options';
 import { SessionManager, tokenError } from './session';
-import type { LoaderOptions } from './unreleased';
 
 /** `auto` promotes to full screen below this width. Loader policy — see `Presentation` in the contract. */
 const FULLSCREEN_BREAKPOINT_PX = 640;
@@ -26,7 +25,7 @@ const FULLSCREEN_BREAKPOINT_PX = 640;
  */
 let live: { instance: Doola; publishableKey: string } | null = null;
 
-function init(options: LoaderOptions): Doola {
+function init(options: DoolaOptions): Doola {
   const { publishableKey, fetchAccessToken, onAuthError, onFormed } = options;
 
   if (live && live.publishableKey !== publishableKey) {
